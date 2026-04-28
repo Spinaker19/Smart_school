@@ -194,10 +194,21 @@ class Preprocess:
     @staticmethod
     def split_for_validation(df, test_size=0.2, random_state=42):
         # This function can be implemented to split the dataset into training and validation sets based on a threshold
+        # random_state allows reproducibility of the split
+        # For a same random_state and test_size, the same split will be obtained
         from sklearn.model_selection import train_test_split
         train_df, val_df = train_test_split(df, test_size=test_size, random_state=random_state)
         return train_df, val_df
 
+    @staticmethod
+    def build_folds(df, n_splits=5, random_state=42):
+        # This function can be implemented to build folds for cross-validation
+        from sklearn.model_selection import KFold
+        kf = KFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+        folds = []
+        for train_index, val_index in kf.split(df):
+            folds.append((df.iloc[train_index], df.iloc[val_index]))
+        return folds
 
 
 if __name__ == "__main__":
