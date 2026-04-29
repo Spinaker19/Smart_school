@@ -106,15 +106,31 @@ class Preprocess:
 
     @staticmethod
     def impute_missing_data(df):
+        categorical_cols = Preprocess().identify_categorical_variables(df, verbose=False)['categorical']
         # This function can be implemented to impute missing data (e.g., with mean or median)
-        return df.fillna(df.mean())
+        for col in df.columns:
+            if col not in categorical_cols:
+                df[col] = df[col].fillna(df[col].mean())  # Impute numeric with mean
+            else:
+                df[col] = df[col].fillna(df[col].mode()[0])  # Impute categorical with mode
+        return df
 
     @staticmethod
     def extension_to_impute_missing_data(df):
         # This function can be implemented to impute missing data and adding a new column indicating which rows were imputed
-        imputed_df = df.fillna(df.mean())
-        imputed_df['was_imputed'] = df.isnull().any(axis=1)
-        return imputed_df
+        df_copy = df.copy()
+        categorical_cols = Preprocess().identify_categorical_variables(df, verbose=False)['categorical']
+        for col in df.columns:
+            if col not in categorical_cols:
+                # Numeric column: impute with mean
+                df_copy[f'{col}_was_imputed'] = df_copy[col].isnull()
+                df_copy[col] = df_copy[col].fillna(df_copy[col].mean())
+            else:
+                # Categorical column: impute with mode
+                df_copy[f'{col}_was_imputed'] = df_copy[col].isnull()
+                df_copy[col] = df_copy[col].fillna(df_copy[col].mode()[0])
+        
+        return df_copy
 
     @staticmethod
     def identify_categorical_variables(df, threshold=0.05, verbose=True):
@@ -194,7 +210,7 @@ class Preprocess:
     def one_hot_encode_categorical_variables(df, categorical_cols):
         # This function can be implemented to one-hot encode the identified categorical variables
         from sklearn.preprocessing import OneHotEncoder
-        encoder = OneHotEncoder(sparse=False, drop='first')
+        encoder = OneHotEncoder(sparse_output=False, drop='first')
         encoded = encoder.fit_transform(df[categorical_cols])
         # Create a DataFrame with the new one-hot encoded columns
         encoded_df = pd.DataFrame(encoded, columns=encoder.get_feature_names_out(categorical_cols))
