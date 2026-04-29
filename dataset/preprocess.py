@@ -8,6 +8,8 @@ techniques as needed. (Merci copilot pour ce top résumé)
 
 Il y a donc plusieurs fonctions permettant de préprocess un dataset.
 Il gère les données manquantes, les variables catégorielles.
+Il permet de faire un split pour validation et de construire des folds pour la cross-validation.
+Il peut aussi identifier les features les plus pertinentes en calculant l'information mutuelle avec la variable cible.
 
 Il est d'usage de choisir une fonction pour chaque étape du préprocessing.
 Donnée manquantes:
@@ -21,6 +23,14 @@ Variables catégorielles:
     - drop_categorical_variables: pour supprimer les variables catégorielles identifiées
     - ordinal_encode_categorical_variables: pour encoder les variables catégorielles avec un encodage ordinal
     - one_hot_encode_categorical_variables: pour encoder les variables catégorielles avec un encodage one-hot
+
+Split de données:
+    - split_for_validation: pour diviser le dataset en ensembles d'entraînement et de validation
+    - build_folds: pour construire des folds pour la cross-validation
+
+Feature selection:
+    - compute_mutual_information: pour calculer l'information mutuelle entre les features et la
+
 """
 
 class Preprocess:
@@ -210,13 +220,41 @@ class Preprocess:
             folds.append((df.iloc[train_index], df.iloc[val_index]))
         return folds
 
+    @staticmethod
+    def compute_mutual_information(df, target_col):
+        # To use this method, the dataset should not contain categorical variables (or they should be encoded) and should not contain missing data (or they should be imputed)
+        from sklearn.feature_selection import mutual_info_classif, mutual_info_regression
+        
+        # Get all columns except target
+        feature_cols = [col for col in df.columns if col != target_col]
+        
+        # Determine if target is categorical or numeric
+        if df[target_col].dtype in ['object', 'str', 'string']:
+            # Use mutual_info_classif for categorical target
+            mi_scores = mutual_info_classif(df[feature_cols], df[target_col], random_state=42)
+        else:
+            # Use mutual_info_regression for numeric target
+            mi_scores = mutual_info_regression(df[feature_cols], df[target_col], random_state=42)
+        
+        # Create dictionary and sort by score (descending)
+        mi_dict = dict(zip(feature_cols, mi_scores))
+        #mi_dict = dict(sorted(mi_dict.items(), key=lambda x: x[1], reverse=True))
+        
+        return mi_dict
 
 if __name__ == "__main__":
     # Paths to your files
-    csv_path = "student_dataset/student_failure/train.csv"
+    csv_path = "dataset/student_failure/train.csv"
 
     dataset = pd.read_csv(csv_path)
-    display_dataset_infos(dataset)
-    result = Preprocess().identify_categorical_variables(dataset)
+    Preprocess.display_dataset_infos(dataset)
+    result = Preprocess.identify_categorical_variables(dataset)
     categories = result['categorical']
     print(f"\nVariables catégorielles identifiées: {categories}")
+
+    dataset = Preprocess.remove_missing_data(dataset)
+    dataset = Preprocess.ordinal_encode_categorical_variables(dataset, categories)
+    mutual_information = Preprocess.compute_mutual_information(dataset, target_col='score_examen')
+    print("\nMutual Information Scores:")
+    for feature, score in mutual_information.items():
+        print(f"  {feature}: {score:.4f}")
