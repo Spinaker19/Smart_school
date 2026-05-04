@@ -1,2 +1,4 @@
 project_2026_dataset.zip
 .venv/
+results/
+__pycache__/

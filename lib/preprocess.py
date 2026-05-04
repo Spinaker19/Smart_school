@@ -1,4 +1,5 @@
 import pandas as pd
+from lib.logger import Logger
 
 """
 This module provides functions for preprocessing a dataset, including checking for missing data,
@@ -37,67 +38,67 @@ class Preprocess:
     @staticmethod
     def display_dataset_infos(df):
         # Display the column names and their data types
-        print("=" * 80)
-        print("STRUCTURE DU DATASET")
-        print("=" * 80)
-        print("Types de données:")
-        print(df.dtypes)
+        Logger.info("=" * 80)
+        Logger.info("STRUCTURE DU DATASET")
+        Logger.info("=" * 80)
+        Logger.info("Types de données:")
+        Logger.info(df.dtypes)
 
-        print(f"\nDimensions du dataset: {df.shape[0]} lignes, {df.shape[1]} colonnes\n")
+        Logger.info(f"\nDimensions du dataset: {df.shape[0]} lignes, {df.shape[1]} colonnes\n")
 
         # Display the first few rows of the dataset
-        print("\nAperçu du dataset (5 premières lignes):")
-        print(df.head())
-        print("\n" + "=" * 80)
+        Logger.info("\nAperçu du dataset (5 premières lignes):")
+        Logger.info(df.head())
+        Logger.info("\n" + "=" * 80)
 
     @staticmethod
     def check_missing_data(df):
         # This function can be implemented to check for missing data in the CSV
-        print("=" * 80)
-        print("ANALYSE DES DONNÉES MANQUANTES (TROUS)")
-        print("=" * 80)
+        Logger.info("=" * 80)
+        Logger.info("ANALYSE DES DONNÉES MANQUANTES (TROUS)")
+        Logger.info("=" * 80)
 
-        print(f"\nDimensions du dataset: {df.shape[0]} lignes, {df.shape[1]} colonnes\n")
+        Logger.info(f"\nDimensions du dataset: {df.shape[0]} lignes, {df.shape[1]} colonnes\n")
 
         # Compter les valeurs manquantes par colonne
         missing = df.isnull().sum()
         missing_percent = (missing / len(df)) * 100
 
         # Afficher le rapport
-        print("Valeurs manquantes par colonne:")
-        print("-" * 80)
-        print(f"{'Colonne':<30} {'Manquantes':<15} {'Pourcentage':<15}")
-        print("-" * 80)
+        Logger.info("Valeurs manquantes par colonne:")
+        Logger.info("-" * 80)
+        Logger.info(f"{'Colonne':<30} {'Manquantes':<15} {'Pourcentage':<15}")
+        Logger.info("-" * 80)
 
         has_missing = False
         for col in df.columns:
             if missing[col] > 0:
                 has_missing = True
-                print(f"{col:<30} {missing[col]:<15} {missing_percent[col]:.2f}%")
+                Logger.info(f"{col:<30} {missing[col]:<15} {missing_percent[col]:.2f}%")
 
         if not has_missing:
-            print("Aucune donnée manquante ✓")
+            Logger.info("Aucune donnée manquante ✓")
 
         # Résumé global
         total_missing = missing.sum()
         total_cells = df.shape[0] * df.shape[1]
-        print("-" * 80)
-        print(f"Total: {total_missing} valeurs manquantes sur {total_cells} ({(total_missing/total_cells)*100:.2f}%)")
+        Logger.info("-" * 80)
+        Logger.info(f"Total: {total_missing} valeurs manquantes sur {total_cells} ({(total_missing/total_cells)*100:.2f}%)")
 
         # Afficher des statistiques supplémentaires
-        print("\n" + "=" * 80)
-        print("STATISTIQUES SUPPLÉMENTAIRES")
-        print("=" * 80)
-        print(f"\nTypes de données:")
-        print(df.dtypes)
+        Logger.info("\n" + "=" * 80)
+        Logger.info("STATISTIQUES SUPPLÉMENTAIRES")
+        Logger.info("=" * 80)
+        Logger.info(f"\nTypes de données:")
+        Logger.info(df.dtypes)
 
         # Afficher les premières lignes
-        print(f"\nAperçu (5 premières lignes):")
-        print(df.head())
+        Logger.info(f"\nAperçu (5 premières lignes):")
+        Logger.info(df.head())
 
         # Identifier les lignes avec au moins une valeur manquante
         rows_with_missing = df.isnull().any(axis=1).sum()
-        print(f"\nLignes avec au moins une donnée manquante: {rows_with_missing} ({(rows_with_missing/len(df))*100:.2f}%)")
+        Logger.info(f"\nLignes avec au moins une donnée manquante: {rows_with_missing} ({(rows_with_missing/len(df))*100:.2f}%)")
 
     @staticmethod
     def remove_missing_data(df):
@@ -181,12 +182,12 @@ class Preprocess:
                     categorical_cols.append(col)
         
         if verbose:
-            print(f"Found {len(categorical_cols)} categorical variable(s):\n")
+            Logger.info(f"Found {len(categorical_cols)} categorical variable(s):\n")
             for col in categorical_cols:
                 info = details[col]
-                print(f"  📊 {col}")
-                print(f"     └─ {info['unique_values']} unique values ({info['unique_ratio']:.2%})")
-                print(f"     └─ samples: {info['sample_values']}\n")
+                Logger.info(f"  📊 {col}")
+                Logger.info(f"     └─ {info['unique_values']} unique values ({info['unique_ratio']:.2%})")
+                Logger.info(f"     └─ samples: {info['sample_values']}\n")
         
         return {
             'categorical': categorical_cols,
