@@ -1,6 +1,7 @@
-from lib.preprocess import Preprocess
-from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.ensemble import RandomForestRegressor
+from lib.preprocess import Preprocess
+from lib.plotter import Plotter
 from lib.logger import Logger
 from itertools import product
 import pandas as pd
@@ -58,26 +59,28 @@ class Strategy:
         return df
 
     def train_and_evaluate(self, df, mi_threshold=0.01):
-        processed_df = self.apply(df)
-        mutual_informations = Preprocess.compute_mutual_information(processed_df, target_col=target)
+        self.processed_df = self.apply(df)
+        mutual_informations = Preprocess.compute_mutual_information(self.processed_df, target_col=target)
         Logger.info("\nMutual Information Scores:")
         for feature, score in mutual_informations.items():
             # If the mutual information score is below the threshold, we can consider dropping the feature
             if score <= mi_threshold:
-                processed_df.drop(columns=[feature], inplace=True)
+                self.processed_df.drop(columns=[feature], inplace=True)
                 continue
             Logger.info(f"  {feature}: {score:.4f}")
 
 
-        train_df, val_df = Preprocess.split_for_validation(processed_df)
+        train_df, val_df = Preprocess.split_for_validation(self.processed_df)
         # n_jobs=-1 pour utiliser tous les cœurs disponibles et accélérer l'entraînement
         self.model = RandomForestRegressor(random_state=42, n_estimators=100, n_jobs=-1)
         self.model.fit(train_df.drop(columns=[target]), train_df[target])
         predictions = self.model.predict(val_df.drop(columns=[target]))
-        mae = mean_absolute_error(val_df[target], predictions)
-        Logger.info(f"\nMean Absolute Error: {mae:.4f}")
-        self.mae = mae  # Store MAE for comparison across strategies
-        self.metrics['mae'] = mae  # Store MAE in metrics for logging
+        self.mae = mean_absolute_error(val_df[target], predictions)
+        self.rmse = mean_squared_error(val_df[target], predictions)
+        Logger.info(f"\nMean Absolute Error: {self.mae:.4f}")
+        Logger.info(f"Root Mean Squared Error: {self.rmse:.4f}")
+        self.metrics['mae'] = self.mae  # Store MAE in metrics for logging
+        self.metrics['rmse'] = self.rmse  # Store RMSE in metrics for logging
 
 
 og_dataset = pd.read_csv(csv_path)
@@ -86,15 +89,31 @@ Preprocess.display_dataset_infos(og_dataset)
 all_strategies = [Strategy(missing, categorical) for missing, categorical in product(missing_strategies, categorical_strategies)]
 Logger.add_description("Entrainement de Random Forest avec différentes stratégies de gestions de données.\nIl s'occupe ici essentiellement des données manquantes et des variables categorielles.\nLes performances sont évaluées avec le MAE sur un jeu de validation.\nOn test toutes les combinaisons possibles entre les stratégies de gestion des données manquantes et des variables catégorielles.\n Ces stratégies sont: \n- Missing: remove, impute, impute_with_flag\n- Categorical: drop, ordinal, one_hot")
 
+mae = []
+rmse = []
+
 i = 0
 for strategy in all_strategies:
     Logger.info("Training number: " + str(i))
-    i += 1
     Logger.info(f"  {i}/{len(all_strategies)} ({i/len(all_strategies)*100:.2f}%) completed")
     Logger.info(strategy.header())
     strategy.train_and_evaluate(og_dataset.copy())
     Logger.info(strategy)
     Logger.save_model(strategy)
 
+    mae.append(strategy.mae)
+    rmse.append(strategy.rmse)
+    
+    Plotter.prediction_error_plot(strategy.model.predict(strategy.processed_df.drop(columns=[target])), strategy.processed_df[target], strategy.name, show=False, save_path=f"results/{strategy.name}/prediction_error_plot.png")
+    Plotter.residuals_plot(strategy.model.predict(strategy.processed_df.drop(columns=[target])), strategy.processed_df[target], strategy.name, show=False, save_path=f"results/{strategy.name}/residuals_plot.png")
+    Plotter.RMSE_plot(strategy.model.predict(strategy.processed_df.drop(columns=[target])), strategy.processed_df[target], strategy.name, show=False, save_path=f"results/{strategy.name}/RMSE_plot.png")
+    Plotter.feature_importance_plot(strategy.model, strategy.processed_df.drop(columns=[target]).columns, strategy.name, show=False, save_path=f"results/{strategy.name}/feature_importance_plot.png")
+    Plotter.partial_dependence_plot(strategy.model, strategy.processed_df.drop(columns=[target]), feature=strategy.processed_df.drop(columns=[target]).columns[0], strategy_name=strategy.name, show=False, save_path=f"results/{strategy.name}/partial_dependence_plot.png")
+
+    i += 1
     strategy.model = None # Free the now saved model from memory
+    strategy.processed_df = None # Free the processed dataframe from memory
     gc.collect() # Force garbage collection
+
+Plotter.comparison_plot(all_strategies, metric='mae', show=False, save_path="results/mae_comparison_plot.png")
+Plotter.comparison_plot(all_strategies, metric='rmse', show=False, save_path="results/rmse_comparison_plot.png")

@@ -1,0 +1,120 @@
+import matplotlib.pyplot as plt
+from lib.logger import Logger
+import numpy as np
+
+class Plotter:
+
+    @staticmethod
+    def prediction_error_plot(y_true, y_pred, strategy_name, show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+
+        plt.figure(figsize=(8, 6))
+        plt.scatter(y_true, y_pred, alpha=0.5)
+        plt.plot([y_true.min(), y_true.max()], [y_true.min(), y_true.max()], 'r--')
+        plt.xlabel('True Values')
+        plt.ylabel('Predicted Values')
+        plt.title(f'Prediction Error Plot - {strategy_name}')
+        plt.grid()
+
+        if save_path:
+            Logger.save_figure(plt, "prediction_error_plot", strategy_name)
+        if show:
+            plt.show()
+        plt.close()  # Ferme la figure pour libérer de la mémoire
+
+
+    @staticmethod
+    def residuals_plot(y_true, y_pred, strategy_name, show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+
+        residuals = y_true - y_pred
+        plt.figure(figsize=(8, 6))
+        plt.scatter(y_pred, residuals, alpha=0.5)
+        plt.axhline(0, color='r', linestyle='--')
+        plt.xlabel('Predicted Values')
+        plt.ylabel('Residuals')
+        plt.title(f'Residuals Plot - {strategy_name}')
+        plt.grid()
+        if save_path:
+            Logger.save_figure(plt, "residuals_plot", strategy_name)
+        if show:
+            plt.show()
+        plt.close()  # Ferme la figure pour libérer de la mémoire
+
+    @staticmethod
+    def feature_importance_plot(model, feature_names, strategy_name, show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+
+        importances = model.feature_importances_
+        indices = np.argsort(importances)[::-1]
+        plt.figure(figsize=(10, 6))
+        plt.title(f'Feature Importances - {strategy_name}')
+        plt.bar(range(len(importances)), importances[indices], align='center')
+        plt.xticks(range(len(importances)), [feature_names[i] for i in indices], rotation=90)
+        plt.xlim([-1, len(importances)])
+        plt.tight_layout()
+        if save_path:
+            Logger.save_figure(plt, "feature_importance_plot", strategy_name)
+        if show:
+            plt.show()
+        plt.close()  # Ferme la figure pour libérer de la mémoire
+
+
+    @staticmethod
+    def partial_dependence_plot(model, X, feature, strategy_name, show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+
+        from sklearn.inspection import PartialDependenceDisplay
+        plt.figure(figsize=(8, 6))
+        PartialDependenceDisplay.from_estimator(model, X, [feature])
+        plt.suptitle(f'Partial Dependence Plot - {strategy_name}')
+        plt.tight_layout()
+        if save_path:
+            Logger.save_figure(plt, "partial_dependence_plot", strategy_name)
+        if show:
+            plt.show()
+        plt.close()  # Ferme la figure pour libérer de la mémoire
+
+    @staticmethod
+    def RMSE_plot(y_true, y_pred, strategy_name, show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+
+        from sklearn.metrics import mean_squared_error
+        rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+        plt.figure(figsize=(8, 6))
+        plt.bar(['RMSE'], [rmse], color='orange')
+        plt.title(f'Root Mean Squared Error - {strategy_name}')
+        plt.ylabel('RMSE')
+        plt.ylim(0, rmse * 1.5)
+        plt.grid(axis='y')
+        if save_path:
+            Logger.save_figure(plt, "RMSE_plot", strategy_name)
+        if show:
+            plt.show()
+        plt.close()  # Ferme la figure pour libérer de la mémoire
+
+    @staticmethod
+    def comparison_plot(strategies, metric='mae', show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+        
+        strategy_names = [strategy.name for strategy in strategies]
+        metric_values = [getattr(strategy, metric) for strategy in strategies]
+
+        plt.figure(figsize=(12, 6))
+        plt.bar(strategy_names, metric_values, color='skyblue')
+        plt.xticks(rotation=90)
+        plt.ylabel(metric.upper())
+        plt.title(f'Comparison of Strategies based on {metric.upper()}')
+        plt.grid(axis='y')
+
+        if save_path:
+            Logger.save_comparison_plot(plt, f"{metric}_comparison_plot")
+        if show:
+            plt.show()
+        plt.close()

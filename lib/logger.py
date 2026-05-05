@@ -110,5 +110,21 @@ class Logger:
 
         cls._instance.info(f"Model saved for strategy: {strategy.name}")
 
+    @classmethod
+    def save_figure(cls, fig, fig_name, strategy_name):
+        cls._ensure_initialized()
+        fig_path = f"{cls._instance.results_path}/{strategy_name}"
+        os.makedirs(fig_path, exist_ok=True)
+        fig.savefig(f"{fig_path}/{fig_name}.png")
+        cls._instance.info(f"Figure saved: {fig_name}.png for strategy: {strategy_name}")
+
+    @classmethod
+    def save_comparison_plot(cls, fig, fig_name):
+        cls._ensure_initialized()
+        fig_path = f"{cls._instance.results_path}"
+        os.makedirs(fig_path, exist_ok=True)
+        fig.savefig(f"{fig_path}/{fig_name}.png")
+        cls._instance.info(f"Comparison figure saved: {fig_name}.png")
+
 if __name__ == "__main__":
     Logger.info("This is an info message.")
