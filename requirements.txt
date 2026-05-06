@@ -3,3 +3,6 @@ pandas
 torch
 matplotlib
 scikit-learn
+xgboost
+lightgbm
+catboost
