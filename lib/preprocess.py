@@ -219,6 +219,22 @@ class Preprocess:
         return pd.concat([df, encoded_df], axis=1)
 
     @staticmethod
+    def target_encode_categorical_variables(train_df, val_df, categorical_cols, target_col):
+        # This function can be implemented to target encode the identified categorical variables
+        from category_encoders import TargetEncoder
+        encoder = TargetEncoder()
+        train_df[categorical_cols] = encoder.fit_transform(train_df[categorical_cols], train_df[target_col])
+        val_df[categorical_cols] = encoder.transform(val_df[categorical_cols])
+
+        encoding_stats = {}
+
+        for col, col_mapping in encoder.mapping.items():
+            encoding_stats[col] = col_mapping.to_dict()
+
+
+        return train_df, val_df, encoder
+
+    @staticmethod
     def split_for_validation(df, test_size=0.2, random_state=42):
         # This function can be implemented to split the dataset into training and validation sets based on a threshold
         # random_state allows reproducibility of the split
@@ -236,28 +252,6 @@ class Preprocess:
         for train_index, val_index in kf.split(df):
             folds.append((df.iloc[train_index], df.iloc[val_index]))
         return folds
-
-    @staticmethod
-    def compute_mutual_information(df, target_col):
-        # To use this method, the dataset should not contain categorical variables (or they should be encoded) and should not contain missing data (or they should be imputed)
-        from sklearn.feature_selection import mutual_info_classif, mutual_info_regression
-        
-        # Get all columns except target
-        feature_cols = [col for col in df.columns if col != target_col]
-        
-        # Determine if target is categorical or numeric
-        if df[target_col].dtype in ['object', 'str', 'string']:
-            # Use mutual_info_classif for categorical target
-            mi_scores = mutual_info_classif(df[feature_cols], df[target_col], random_state=42)
-        else:
-            # Use mutual_info_regression for numeric target
-            mi_scores = mutual_info_regression(df[feature_cols], df[target_col], random_state=42)
-        
-        # Create dictionary and sort by score (descending)
-        mi_dict = dict(zip(feature_cols, mi_scores))
-        #mi_dict = dict(sorted(mi_dict.items(), key=lambda x: x[1], reverse=True))
-        
-        return mi_dict
 
 if __name__ == "__main__":
     # Paths to your files

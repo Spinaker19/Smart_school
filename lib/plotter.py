@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 from lib.logger import Logger
 import numpy as np
+import seaborn as sns
 
 class Plotter:
 
@@ -21,7 +22,7 @@ class Plotter:
             Logger.save_figure(plt, "prediction_error_plot", strategy_name)
         if show:
             plt.show()
-        plt.close()  # Ferme la figure pour libérer de la mémoire
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire
 
 
     @staticmethod
@@ -41,7 +42,7 @@ class Plotter:
             Logger.save_figure(plt, "residuals_plot", strategy_name)
         if show:
             plt.show()
-        plt.close()  # Ferme la figure pour libérer de la mémoire
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire
 
     @staticmethod
     def feature_importance_plot(model, feature_names, strategy_name, show=True, save_path=None):
@@ -60,7 +61,7 @@ class Plotter:
             Logger.save_figure(plt, "feature_importance_plot", strategy_name)
         if show:
             plt.show()
-        plt.close()  # Ferme la figure pour libérer de la mémoire
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire
 
 
     @staticmethod
@@ -77,7 +78,7 @@ class Plotter:
             Logger.save_figure(plt, "partial_dependence_plot", strategy_name)
         if show:
             plt.show()
-        plt.close()  # Ferme la figure pour libérer de la mémoire
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire
 
     @staticmethod
     def RMSE_plot(y_true, y_pred, strategy_name, show=True, save_path=None):
@@ -96,7 +97,7 @@ class Plotter:
             Logger.save_figure(plt, "RMSE_plot", strategy_name)
         if show:
             plt.show()
-        plt.close()  # Ferme la figure pour libérer de la mémoire
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire
 
     @staticmethod
     def comparison_plot(strategies, metric='mae', show=True, save_path=None):
@@ -117,4 +118,19 @@ class Plotter:
             Logger.save_comparison_plot(plt, f"{metric}_comparison_plot")
         if show:
             plt.show()
-        plt.close()
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire
+
+    @staticmethod
+    def plot_correlation_matrix(strategy_name, df, show=True, save_path=None):
+        if not show and save_path is None:
+            return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé
+        plt.figure(figsize=(12, 10))
+        # On ne corrèle que le numérique
+        sns.heatmap(df.select_dtypes(include=[np.number]).corr(), 
+                    annot=True, fmt=".2f", cmap='coolwarm', square=True)
+        plt.title("Matrice de Corrélation")
+        if save_path:
+            Logger.save_comparison_plot(plt, f"{strategy_name}_correlation_matrix")
+        if show:
+            plt.show()
+        plt.close('all')  # Ferme la figure pour libérer de la mémoire

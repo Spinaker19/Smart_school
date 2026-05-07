@@ -108,6 +108,15 @@ class Logger:
         with open(f"{model_path}/model.pkl", "wb") as f:
             pickle.dump(strategy.model, f)
 
+        # Sauvegarde de la stratégie complète (configs + metrics + modèle)
+        with open(f"{model_path}/strategy.pkl", "wb") as f:
+            pickle.dump(strategy, f)
+
+        # Redondans, il est techniquement dans strategy.pkl, mais on peut aussi le sauvegarder séparément pour plus de clarté
+        if strategy.categorical_strategy == 'target_encode' and hasattr(strategy, 'target_encoder'):
+            with open(f"{model_path}/target_encoder.pkl", "wb") as f:
+                pickle.dump(strategy.target_encoder, f)
+
         cls._instance.info(f"Model saved for strategy: {strategy.name}")
 
     @classmethod
