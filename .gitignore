@@ -4,3 +4,5 @@ results/
 __pycache__/
 catboost_info/
 linear.py
+dataset/image_data/
+dataset/student_failure
