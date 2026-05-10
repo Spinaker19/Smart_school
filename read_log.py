@@ -10,6 +10,8 @@ all_metrics = {}
 for filename in os.listdir(path):
     if filename.__contains__("."):
         continue
+    if filename == "plots":
+        continue
     tmp_path = path + "/" + filename
     with open(tmp_path + "/metrics.json", "r") as f:
         metrics = json.load(f)

@@ -25,16 +25,16 @@ class PostProcess:
 
     def _parse_name(self, name: str) -> dict:
         """Extract model, missing, categorical, feature_engineering from strategy name."""
-        parts = name.split("_")
-        model = parts[0]
-        fe_idx = parts.index("engineering") + 1
-        missing_idx = parts.index("missing") + 1
-        cat_idx = parts.index("categorical") + 1
+        import re
+        model             = re.search(r"^(.+?)_feature_engineering",   name).group(1)
+        feature_engineering = re.search(r"_feature_engineering_(\w+?)_missing_", name).group(1) == "True"
+        missing           = re.search(r"_missing_(.+?)_categorical_",  name).group(1)
+        categorical       = re.search(r"_categorical_(.+)$",           name).group(1)
         return {
             "model": model,
-            "feature_engineering": parts[fe_idx] == "True",
-            "missing": parts[missing_idx],
-            "categorical": parts[cat_idx],
+            "feature_engineering": feature_engineering,
+            "missing": missing,
+            "categorical": categorical,
         }
 
     def _save_fig(self, fig, name: str):
@@ -62,12 +62,46 @@ class PostProcess:
             pivot, annot=True, fmt=".3f", cmap="RdYlGn_r",
             linewidths=0.5, ax=ax, cbar_kws={"label": "MAE moyen"},
         )
-        ax.set_title("MAE moyen par modèle et encodage catégoriel")
-        ax.set_xlabel("Encodage catégoriel")
         ax.set_ylabel("Modèle")
         plt.tight_layout()
         if save:
             self._save_fig(fig,"heatmap_model_vs_categorical")
+        if show:
+            plt.show()
+        plt.close("all")
+
+    # ── 1b. Heatmap MAE : model × missing_strategy ───────────────────────────
+    def heatmap_model_vs_missing(self, show=True, save=False):
+        df = self._build_dataframe()
+        pivot = df.groupby(["model", "missing"])["mae"].mean().unstack()
+
+        fig, ax = plt.subplots(figsize=(9, 5))
+        sns.heatmap(
+            pivot, annot=True, fmt=".3f", cmap="RdYlGn_r",
+            linewidths=0.5, ax=ax, cbar_kws={"label": "MAE moyen"},
+        )
+        ax.set_ylabel("Modèle")
+        plt.tight_layout()
+        if save:
+            self._save_fig(fig, "heatmap_model_vs_missing")
+        if show:
+            plt.show()
+        plt.close("all")
+
+    # ── 1c. Heatmap MAE : missing × categorical ───────────────────────────────
+    def heatmap_missing_vs_categorical(self, show=True, save=False):
+        df = self._build_dataframe()
+        pivot = df.groupby(["missing", "categorical"])["mae"].mean().unstack()
+
+        fig, ax = plt.subplots(figsize=(9, 5))
+        sns.heatmap(
+            pivot, annot=True, fmt=".3f", cmap="RdYlGn_r",
+            linewidths=0.5, ax=ax, cbar_kws={"label": "MAE moyen"},
+        )
+        ax.set_ylabel("Valeurs manquantes")
+        plt.tight_layout()
+        if save:
+            self._save_fig(fig, "heatmap_missing_vs_categorical")
         if show:
             plt.show()
         plt.close("all")
@@ -85,8 +119,6 @@ class PostProcess:
         for patch, color in zip(bp["boxes"], colors):
             patch.set_facecolor(color)
 
-        ax.set_title("Distribution du MAE par modèle (toutes stratégies)")
-        ax.set_xlabel("Modèle")
         ax.set_ylabel("MAE")
         ax.yaxis.set_minor_locator(ticker.AutoMinorLocator())
         ax.grid(axis="y", linestyle="--", alpha=0.5)
@@ -113,8 +145,6 @@ class PostProcess:
             ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.2,
                     f"{val:.3f}", ha="center", va="bottom", fontweight="bold")
 
-        ax.set_title("Comparaison : baseline naïve vs meilleur modèle")
-        ax.set_ylabel("MAE")
         ax.set_ylim(0, dummy_mae * 1.2)
         ax.grid(axis="y", linestyle="--", alpha=0.5)
 
@@ -142,8 +172,6 @@ class PostProcess:
         for bar, val in zip(bars, means):
             ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.05,
                     f"{val:.3f}", ha="center", va="bottom", fontsize=9)
-        ax.set_title("Impact de la gestion des valeurs manquantes sur le MAE")
-        ax.set_xlabel("Stratégie")
         ax.set_ylabel("MAE moyen")
         ax.grid(axis="y", linestyle="--", alpha=0.5)
         plt.tight_layout()
@@ -166,8 +194,6 @@ class PostProcess:
         for bar, val in zip(bars, means):
             ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.05,
                     f"{val:.3f}", ha="center", va="bottom", fontsize=9)
-        ax.set_title("Impact de l'encodage catégoriel sur le MAE")
-        ax.set_xlabel("Encodage")
         ax.set_ylabel("MAE moyen")
         ax.grid(axis="y", linestyle="--", alpha=0.5)
         plt.tight_layout()
@@ -193,8 +219,6 @@ class PostProcess:
         for bar, val in zip(bars, values):
             ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.05,
                     f"{val:.3f}", ha="center", va="bottom", fontsize=9)
-        ax.set_title("Impact du feature engineering sur le MAE")
-        ax.set_ylabel("MAE moyen")
         ax.grid(axis="y", linestyle="--", alpha=0.5)
         plt.tight_layout()
         if save:
@@ -219,8 +243,6 @@ class PostProcess:
         fig, ax = plt.subplots(figsize=(8, 5))
         bars = ax.barh(features, scores, color=colors, edgecolor="white")
         ax.axvline(0.01, color="red", linestyle="--", linewidth=1, label="Seuil (0.01)")
-        ax.set_title(f"Mutual Information — {best_name.split('_')[0]} (meilleur modèle)")
-        ax.set_xlabel("Score MI")
         ax.legend()
         ax.grid(axis="x", linestyle="--", alpha=0.5)
         plt.tight_layout()
@@ -255,8 +277,6 @@ class PostProcess:
         ax.bar(x + width / 2, perm_vals,  width, label="Importance permutation", color="#f0a500")
         ax.set_xticks(x)
         ax.set_xticklabels(features, rotation=30, ha="right")
-        ax.set_title(f"Importance des features — {best_name.split('_')[0]} (meilleur modèle)")
-        ax.set_ylabel("Importance relative (%)")
         ax.legend()
         ax.grid(axis="y", linestyle="--", alpha=0.5)
         plt.tight_layout()
@@ -268,14 +288,16 @@ class PostProcess:
 
     # ── Tout générer d'un coup ────────────────────────────────────────────────
     def generate_all(self, dummy_mae: float, show=True, save=False):
-        self.baseline_comparison(dummy_mae,       show=show, save=save)
-        self.heatmap_model_vs_categorical(         show=show, save=save)
-        self.boxplot_mae_by_model(                 show=show, save=save)
-        self.impact_missing_strategy(              show=show, save=save)
-        self.impact_categorical_strategy(          show=show, save=save)
-        self.impact_feature_engineering(           show=show, save=save)
-        self.mutual_information_plot(              show=show, save=save)
-        self.importance_comparison(                show=show, save=save)
+        self.baseline_comparison(dummy_mae,        show=show, save=save)
+        self.heatmap_model_vs_categorical(          show=show, save=save)
+        self.heatmap_model_vs_missing(              show=show, save=save)
+        self.heatmap_missing_vs_categorical(        show=show, save=save)
+        self.boxplot_mae_by_model(                  show=show, save=save)
+        self.impact_missing_strategy(               show=show, save=save)
+        self.impact_categorical_strategy(           show=show, save=save)
+        self.impact_feature_engineering(            show=show, save=save)
+        self.mutual_information_plot(               show=show, save=save)
+        self.importance_comparison(                 show=show, save=save)
 
 
 if __name__ == "__main__":
