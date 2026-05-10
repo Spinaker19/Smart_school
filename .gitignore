@@ -1,8 +1,9 @@
 project_2026_dataset.zip
+.git_backup/
 .venv/
 results/
 __pycache__/
 catboost_info/
 linear.py
 dataset/image_data/
-dataset/student_failure
+dataset/student_failure/
