@@ -121,6 +121,33 @@ class Plotter:
         plt.close('all')  # Ferme la figure pour libérer de la mémoire
 
     @staticmethod
+    def training_history(train_accs, val_accs, train_losses, val_losses, model_name, show=True, save_path=None):
+        if not show and save_path is None:
+            return
+
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+        epochs = range(1, len(train_accs) + 1)
+
+        ax1.plot(epochs, train_accs, label="train")
+        ax1.plot(epochs, val_accs,   label="val")
+        ax1.set_title("Accuracy")
+        ax1.set_xlabel("Epoch")
+        ax1.legend()
+
+        ax2.plot(epochs, train_losses, label="train")
+        ax2.plot(epochs, val_losses,   label="val")
+        ax2.set_title("Loss")
+        ax2.set_xlabel("Epoch")
+        ax2.legend()
+
+        plt.tight_layout()
+        if save_path:
+            Logger.save_figure(fig, "training_history", model_name)
+        if show:
+            plt.show()
+        plt.close('all')
+
+    @staticmethod
     def plot_correlation_matrix(strategy_name, df, show=True, save_path=None):
         if not show and save_path is None:
             return  # Ne rien faire si ni affichage ni sauvegarde n'est demandé

@@ -1,7 +1,7 @@
 import os
 import json
 import pickle
-from main import Strategy
+from lib_ml.strategy import Strategy
 
 path = "results/3rd"
 
