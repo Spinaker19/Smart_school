@@ -23,6 +23,13 @@ new_feature = {
 }
 
 
+def dummy_model():
+    og_dataset = pd.read_csv(csv_path)
+    prediction = og_dataset[target].mean()
+    mae = abs(prediction - og_dataset[target]).mean()
+    rmse = ((prediction - og_dataset[target]) ** 2).mean() ** 0.5
+    Logger.info(f"Dummy model - MAE: {mae:.4f}, RMSE: {rmse:.4f}")
+
 def train_single_strategy(strategy):
     og_dataset = pd.read_csv(csv_path)
     Preprocess.display_dataset_infos(og_dataset)
@@ -106,7 +113,8 @@ def test():
     Plotter.plot_correlation_matrix("correlation_matrix", og_dataset, show=True)
 
 if __name__ == "__main__":
-    train_all_strategies()
+    dummy_model()
+    # train_all_strategies()
     # test()
     # correlation_matrix_all_strategies()
     # train_single_strategy(Strategy(model="CatBoost", missing_strategy="impute_with_flag", categorical_strategy="one_hot", feature_engineering=True))
