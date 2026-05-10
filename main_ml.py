@@ -3,6 +3,7 @@ from lib_ml.strategy import Strategy
 from lib_ml.logger import Logger
 from itertools import product
 from lib_ml.plotter import Plotter
+from postprocess import PostProcess
 from random import shuffle
 import pandas as pd
 import gc
@@ -28,7 +29,8 @@ def dummy_model():
     prediction = og_dataset[target].mean()
     mae = abs(prediction - og_dataset[target]).mean()
     rmse = ((prediction - og_dataset[target]) ** 2).mean() ** 0.5
-    Logger.info(f"Dummy model - MAE: {mae:.4f}, RMSE: {rmse:.4f}")
+    print(f"Dummy model - MAE: {mae:.4f}, RMSE: {rmse:.4f}")
+    return mae, rmse
 
 def train_single_strategy(strategy):
     og_dataset = pd.read_csv(csv_path)
@@ -86,6 +88,10 @@ def train_all_strategies():
 
     Plotter.comparison_plot(all_strategies, metric='mae', show=False, save_path="results/mae_comparison_plot.png")
     Plotter.comparison_plot(all_strategies, metric='rmse', show=False, save_path="results/rmse_comparison_plot.png")
+    
+    dummy_mae, _ = dummy_model()
+    pp = PostProcess(Logger._instance.results_path)
+    pp.generate_all(dummy_mae=dummy_mae, show=False, save=True)
 
     Logger.info(f"Min MAE achieved: {min(mae):.4f} => Strategy: {all_strategies[mae.index(min(mae))].name}")
     Logger.info(f"Min RMSE achieved: {min(rmse):.4f} => Strategy: {all_strategies[rmse.index(min(rmse))].name}")
@@ -108,14 +114,14 @@ def correlation_matrix_all_strategies():
 def test():
     og_dataset = pd.read_csv(csv_path)
     Preprocess.display_dataset_infos(og_dataset)
-    # og_dataset.drop(columns=['id', 'taille_etudiant'], inplace=True) # Drop the 'id' column as it is not useful for prediction
-    print(og_dataset.columns)
-    Plotter.plot_correlation_matrix("correlation_matrix", og_dataset, show=True)
+    strategy = Strategy(target=target,model="CatBoost", missing_strategy="remove", categorical_strategy="target_encode", feature_engineering=False)
+    og_dataset.drop(columns=['id', 'taille_etudiant'], inplace=True) # Drop the 'id' column as it is not useful for prediction
+    strategy.train_and_evaluate(og_dataset.copy())
 
 if __name__ == "__main__":
-    dummy_model()
+    # dummy_model()
     # train_all_strategies()
-    # test()
+    test()
     # correlation_matrix_all_strategies()
     # train_single_strategy(Strategy(model="CatBoost", missing_strategy="impute_with_flag", categorical_strategy="one_hot", feature_engineering=True))
     # train_single_strategy(Strategy(model="XGBoost", missing_strategy="impute_with_flag", categorical_strategy="one_hot", feature_engineering=True))

@@ -5,6 +5,7 @@ from torch.utils.data import DataLoader
 from dataset.load_image_dataset import MyImageDataset
 from lib_ml.logger import Logger
 from lib_ml.plotter import Plotter
+from lib_ocr.postprocess import OCRPostProcess
 
 # ── Paths ────────────────────────────────────────────────────────────────────
 DATA_DIR     = os.path.join("dataset", "image_data")
@@ -154,6 +155,9 @@ def main():
         train_accs, val_accs, train_losses, val_losses,
         model_name=MODEL_NAME, show=True, save_path=True,
     )
+
+    pp = OCRPostProcess(model, test_ds, Logger._instance.results_path, device=DEVICE)
+    pp.generate_all(show=False, save=True)
 
 
 if __name__ == "__main__":
