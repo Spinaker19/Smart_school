@@ -1,5 +1,5 @@
 import matplotlib.pyplot as plt
-from lib.logger import Logger
+from .logger import Logger
 import numpy as np
 import seaborn as sns
 

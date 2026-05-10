@@ -1,3 +1,6 @@
 [ ] Normalisation of data ?
 [ ] quand y a que 2 valeurs d'un categorical
 [ ] Binary encoding (accès internet)
+[ ] Logger les noms des colonnes
+[ ] Optimiser creation / évaluation de dataset (Il y a des mêmes datasets pour des modèles différents)
+[ ] Train / val / test

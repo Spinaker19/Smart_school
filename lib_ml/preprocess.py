@@ -1,5 +1,5 @@
 import pandas as pd
-from lib.logger import Logger
+from .logger import Logger
 
 """
 This module provides functions for preprocessing a dataset, including checking for missing data,
